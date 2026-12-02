@@ -591,8 +591,8 @@ class AdminHirePurchaseController extends Controller
         $user = \App\Models\User::where('uuid', $userUuid)->firstOrFail();
 
         $updates = [
-            'identity_verification_status' => null,
-            'student_verification_status'  => null,
+            'identity_verification_status' => 'unverified',
+            'student_verification_status'  => 'unverified',
             'ghana_card_number'            => null,
             'ghana_card_front_url'         => null,
             'ghana_card_back_url'          => null,
