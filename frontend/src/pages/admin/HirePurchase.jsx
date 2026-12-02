@@ -266,7 +266,31 @@ const AdminHirePurchase = () => {
       setSelectedApp(null);
       loadApplications();
     } catch (err) {
-      Swal.fire({ text: String(err.message || 'Failed to update status.') });
+      Swal.fire({ text: String(err?.message || err?.response?.data?.message || 'Failed to update status.'), icon: 'error' });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleDeletePlan = async (app) => {
+    const res = await Swal.fire({
+      title: 'Delete this plan?',
+      html: `<div style="font-size:13px;">${app.user?.name || 'Customer'} — ${app.product?.name || 'HP plan'}<br/>Ref: <strong>${app.deposit_reference || ''}</strong><br/><br/>This removes the plan and its unpaid installments. It cannot be undone.</div>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Delete Plan',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#64748b',
+    });
+    if (!res.isConfirmed) return;
+    setProcessing(true);
+    try {
+      await hpService.adminDeletePlan(app.uuid);
+      Swal.fire({ text: 'Plan deleted.', icon: 'success' });
+      setSelectedApp(null);
+      loadApplications();
+    } catch (err) {
+      Swal.fire({ text: String(err?.message || err?.response?.data?.message || 'Failed to delete plan.'), icon: 'error' });
     } finally {
       setProcessing(false);
     }
@@ -1102,13 +1126,26 @@ const AdminHirePurchase = () => {
                       </button>
                     )}
 
-                    <button 
-                      onClick={() => handleUpdateStatus(selectedApp.uuid, 'rejected')}
-                      disabled={processing} 
-                      className="w-full bg-accent-50 dark:bg-accent-950/20 text-accent-600 hover:bg-accent-100 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-                    >
-                      <X className="w-4 h-4" /> Reject Application
-                    </button>
+                    {(selectedApp.status?.value || selectedApp.status) === 'pending' && (
+                      <button 
+                        onClick={() => handleUpdateStatus(selectedApp.uuid, 'rejected')}
+                        disabled={processing} 
+                        className="w-full bg-accent-50 dark:bg-accent-950/20 text-accent-600 hover:bg-accent-100 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <X className="w-4 h-4" /> Reject Application
+                      </button>
+                    )}
+
+                    {!(selectedApp.deposit_paid_at && parseFloat(selectedApp.deposit_amount || 0) > 0)
+                      && !(selectedApp.installments || []).some(i => i.status === 'paid') && (
+                      <button
+                        onClick={() => handleDeletePlan(selectedApp)}
+                        disabled={processing}
+                        className="w-full border border-red-200 dark:border-red-900/50 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <Trash2 className="w-4 h-4" /> Delete Plan
+                      </button>
+                    )}
                   </div>
                 </div>
               </aside>

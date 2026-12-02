@@ -149,11 +149,11 @@ class AdminHirePurchaseController extends Controller
     public function updateStatus(Request $request, string $uuid): JsonResponse
     {
         $request->validate([
-            'status' => 'required|string',
+            'status' => ['required', 'string', \Illuminate\Validation\Rule::in(array_column(HirePurchaseStatus::cases(), 'value'))],
         ]);
 
         $hp = HirePurchase::where('uuid', $uuid)->firstOrFail();
-        
+
         $updates = ['status' => $request->status];
         if ($request->status === 'active' && is_null($hp->deposit_paid_at)) {
             $updates['deposit_paid_at'] = now();
@@ -165,6 +165,32 @@ class AdminHirePurchaseController extends Controller
             'message' => 'Status updated successfully.',
             'status'  => $hp->status,
         ]);
+    }
+
+    /**
+     * Delete a hire purchase plan (e.g. duplicate or abandoned plan).
+     * Blocked once any real money has been recorded, to protect the payment history.
+     */
+    public function destroy(string $uuid): JsonResponse
+    {
+        $hp = HirePurchase::where('uuid', $uuid)->with('installments')->firstOrFail();
+
+        $depositPaid   = !is_null($hp->deposit_paid_at) && (float) $hp->deposit_amount > 0;
+        $paidInstalls  = $hp->installments->where('status', 'paid')->count();
+        $hasPayments   = $hp->payments()->where('status', 'completed')->where('amount', '>', 0)->exists();
+
+        if ($depositPaid || $paidInstalls > 0 || $hasPayments) {
+            return response()->json([
+                'message' => 'This plan already has confirmed payments, so it cannot be deleted. Mark it as Cancelled instead to keep the payment history.',
+            ], 422);
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($hp) {
+            $hp->installments()->delete();
+            $hp->delete(); // soft delete
+        });
+
+        return response()->json(['message' => 'Hire purchase plan deleted.']);
     }
 
     public function confirmDeposit(Request $request, string $uuid): JsonResponse

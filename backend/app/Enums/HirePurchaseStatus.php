@@ -9,6 +9,7 @@ enum HirePurchaseStatus: string
     case Defaulted = 'defaulted';
     case Completed = 'completed';
     case Cancelled = 'cancelled';
+    case Rejected  = 'rejected';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum HirePurchaseStatus: string
             self::Defaulted => 'Defaulted',
             self::Completed => 'Completed',
             self::Cancelled => 'Cancelled',
+            self::Rejected  => 'Rejected',
         };
     }
 }

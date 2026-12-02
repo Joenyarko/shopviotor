@@ -26,6 +26,18 @@ class HirePurchaseService
         return DB::transaction(function () use ($userId, $user, $data) {
             $product = Product::where('id', $data['product_id'])->orWhere('uuid', $data['product_id'])->firstOrFail();
 
+            // Prevent duplicate plans (double-clicks / re-submits) for the same product
+            $existing = HirePurchase::where('user_id', $userId)
+                ->where('product_id', $product->id)
+                ->whereIn('status', [HirePurchaseStatus::Pending->value, HirePurchaseStatus::Active->value])
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                throw ValidationException::withMessages([
+                    'product_id' => ["You already have an open hire purchase plan for this product (Ref: {$existing->deposit_reference}). Check My Hire Purchase Plans."],
+                ]);
+            }
+
             if (!$product->available_for_hire_purchase) {
                 throw ValidationException::withMessages([
                     'product_id' => ['This product is not available for hire purchase.'],
