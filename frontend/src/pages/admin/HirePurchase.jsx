@@ -365,6 +365,66 @@ const AdminHirePurchase = () => {
     }
   };
 
+  const handleChangeSchedule = async (app) => {
+    const current = app.payment_schedule || 'monthly';
+    const unpaid = (app.installments || []).filter(i => i.status !== 'paid');
+    const paidCount = (app.installments || []).length - unpaid.length;
+    const balance = parseFloat(app.balance_remaining || 0);
+    const lastDue = (app.installments || []).reduce((max, i) => (i.due_date && i.due_date > max ? i.due_date : max), '');
+    const endDate = lastDue ? new Date(lastDue) : null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const daysLeft = endDate ? Math.round((endDate - today) / 86400000) : 0;
+    const countFor = (s) => s === 'daily' ? Math.max(1, daysLeft) : s === 'weekly' ? Math.max(1, Math.ceil(daysLeft / 7)) : Math.max(1, Math.ceil(daysLeft / 30));
+    const preview = (s) => `${countFor(s)} × ~GHS ${(Math.floor((balance / countFor(s)) * 100) / 100).toFixed(2)}`;
+
+    const options = ['monthly', 'weekly', 'daily'].filter(s => s !== current);
+
+    const { value: formValues } = await Swal.fire({
+      title: 'Change Payment Plan',
+      html: `
+        <div style="text-align:left;font-size:13px;line-height:1.6;margin-bottom:10px;">
+          <p><strong>Current plan:</strong> ${current.toUpperCase()}</p>
+          <p><strong>Paid installments (kept as-is):</strong> ${paidCount}</p>
+          <p><strong>Outstanding balance to reschedule:</strong> GHS ${balance.toFixed(2)}</p>
+          <p><strong>Plan end date (unchanged):</strong> ${lastDue || 'N/A'}</p>
+        </div>
+        <select id="hp-new-schedule" class="swal2-select" style="width:100%;margin:0 0 10px 0;">
+          ${options.map(s => `<option value="${s}">${s.charAt(0).toUpperCase() + s.slice(1)} — ${preview(s)}</option>`).join('')}
+        </select>
+        <input id="hp-change-reason" class="swal2-input" style="width:100%;margin:0;" placeholder="Reason (optional, e.g. customer request)" />
+        <p style="font-size:11px;color:#64748b;margin-top:8px;text-align:left;">Only unpaid installments will be replaced. The total amount and money already paid are not affected.</p>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Apply New Plan',
+      confirmButtonColor: '#f59e0b',
+      cancelButtonColor: '#64748b',
+      preConfirm: () => ({
+        payment_schedule: document.getElementById('hp-new-schedule').value,
+        reason: document.getElementById('hp-change-reason').value.trim(),
+      }),
+    });
+
+    if (!formValues) return;
+
+    setProcessing(true);
+    try {
+      await hpService.adminChangeSchedule(app.uuid, formValues);
+      Swal.fire({
+        title: 'Plan Updated',
+        text: `Payment plan changed to ${formValues.payment_schedule.toUpperCase()}. Paid installments were kept.`,
+        icon: 'success',
+      });
+      loadApplications();
+      handleSelectApp(app);
+    } catch (err) {
+      console.error(err);
+      const firstError = err?.errors ? Object.values(err.errors).flat()[0] : null;
+      Swal.fire({ text: firstError || err?.message || err?.response?.data?.message || 'Failed to change payment plan.', icon: 'error' });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   // --- Product Form Handlers ---
   const handleImageSelect = (e) => {
     const file = e.target.files[0];
@@ -956,6 +1016,24 @@ const AdminHirePurchase = () => {
                   <div>
                     <span className="block text-xxs text-secondary-500 uppercase font-bold tracking-wider">Monthly Installment ({selectedApp.duration_months} Months)</span>
                     <span className="text-sm font-semibold text-secondary-900 dark:text-white">GHS {parseFloat(selectedApp.monthly_installment || 0).toLocaleString()}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/10">
+                    <div>
+                      <span className="block text-xxs text-secondary-500 uppercase font-bold tracking-wider">Payment Plan</span>
+                      <span className="text-sm font-bold text-amber-700 dark:text-amber-400 uppercase">{selectedApp.payment_schedule || 'monthly'}</span>
+                      <span className="block text-[10px] text-secondary-500">Balance: GHS {parseFloat(selectedApp.balance_remaining || 0).toLocaleString()}</span>
+                    </div>
+                    {['pending', 'active'].includes(selectedApp.status?.value || selectedApp.status) && parseFloat(selectedApp.balance_remaining || 0) > 0 && selectedApp.installments?.some(i => i.status !== 'paid') && (
+                      <button
+                        type="button"
+                        onClick={() => handleChangeSchedule(selectedApp)}
+                        disabled={processing}
+                        className="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-transform active:scale-95 disabled:opacity-60"
+                      >
+                        Change Plan
+                      </button>
+                    )}
                   </div>
 
                   <div>

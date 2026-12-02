@@ -310,6 +310,143 @@ class AdminHirePurchaseController extends Controller
     }
 
     /**
+     * Change a customer's payment frequency (monthly / weekly / daily).
+     *
+     * Rules:
+     *  - Paid installments are never touched (amounts, dates, references stay as they are).
+     *  - Only unpaid installments are deleted and regenerated.
+     *  - The outstanding balance (balance_remaining) is split over the new frequency.
+     *  - The original end date is kept, so total amount / interest does not change.
+     */
+    public function changeSchedule(Request $request, string $uuid): JsonResponse
+    {
+        $request->validate([
+            'payment_schedule' => 'required|in:monthly,weekly,daily',
+            'reason'           => 'nullable|string|max:500',
+        ]);
+
+        try {
+            $hp = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $uuid) {
+                $locked = HirePurchase::where('uuid', $uuid)->lockForUpdate()->firstOrFail();
+
+                $status = $locked->status instanceof \BackedEnum ? $locked->status->value : (string) $locked->status;
+                if (!in_array($status, ['pending', 'active'], true)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'payment_schedule' => ["Payment plan can only be changed for pending or active plans (current: {$status})."],
+                    ]);
+                }
+
+                $newSchedule = $request->payment_schedule;
+                $oldSchedule = $locked->payment_schedule ?? 'monthly';
+                if ($newSchedule === $oldSchedule) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'payment_schedule' => ["This plan is already on a {$newSchedule} schedule."],
+                    ]);
+                }
+
+                $installments = $locked->installments()->lockForUpdate()->orderBy('installment_number')->get();
+                $paid   = $installments->where('status', 'paid');
+                $unpaid = $installments->where('status', '!=', 'paid');
+
+                $balance = round((float) $locked->balance_remaining, 2);
+                if ($balance <= 0 || $unpaid->isEmpty()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'payment_schedule' => ['There is no outstanding balance left to reschedule.'],
+                    ]);
+                }
+
+                // Keep the original end date so interest / total amount stay the same
+                $today   = now()->startOfDay();
+                $lastDue = $installments->max('due_date');
+                $endDate = $lastDue
+                    ? \Illuminate\Support\Carbon::parse($lastDue)->startOfDay()
+                    : \Illuminate\Support\Carbon::parse($locked->created_at)->addMonths((int) $locked->duration_months)->startOfDay();
+
+                $daysLeft = (int) $today->diffInDays($endDate, false);
+
+                $count = match ($newSchedule) {
+                    'daily'  => max(1, $daysLeft),
+                    'weekly' => max(1, (int) ceil($daysLeft / 7)),
+                    default  => max(1, (int) ceil($daysLeft / 30)),
+                };
+
+                // Remove unpaid rows only; paid rows are untouched
+                $locked->installments()->whereIn('id', $unpaid->pluck('id'))->delete();
+
+                $startNumber = (int) ($paid->max('installment_number') ?? 0);
+                $perInstallment = floor(($balance / $count) * 100) / 100;
+                $rows = [];
+                $now = now();
+                $allocated = 0;
+
+                for ($i = 1; $i <= $count; $i++) {
+                    $due = match ($newSchedule) {
+                        'daily'  => $today->copy()->addDays($i),
+                        'weekly' => $today->copy()->addWeeks($i),
+                        default  => $today->copy()->addMonths($i),
+                    };
+                    // Never schedule past the original end date (unless the plan is already past it)
+                    if ($daysLeft > 0 && $due->gt($endDate)) {
+                        $due = $endDate->copy();
+                    }
+
+                    // Last installment absorbs rounding so the total equals the balance exactly
+                    $amount = $i === $count ? round($balance - $allocated, 2) : $perInstallment;
+                    $allocated = round($allocated + $amount, 2);
+
+                    $rows[] = [
+                        'hire_purchase_id'   => $locked->id,
+                        'installment_number' => $startNumber + $i,
+                        'amount_due'         => $amount,
+                        'due_date'           => $due->toDateString(),
+                        'status'             => 'pending',
+                        'created_at'         => $now,
+                        'updated_at'         => $now,
+                    ];
+                }
+
+                \App\Models\HirePurchaseInstallment::insert($rows);
+
+                $note = sprintf(
+                    '[%s] Payment plan changed from %s to %s by admin. Outstanding GHS %s split into %d %s installments of ~GHS %s.%s',
+                    now()->format('Y-m-d H:i'),
+                    strtoupper($oldSchedule),
+                    strtoupper($newSchedule),
+                    number_format($balance, 2),
+                    $count,
+                    $newSchedule,
+                    number_format($perInstallment, 2),
+                    $request->reason ? ' Reason: ' . trim($request->reason) : ''
+                );
+
+                $updates = [
+                    'next_due_date' => $rows[0]['due_date'],
+                    'notes'         => trim(($locked->notes ? $locked->notes . "\n" : '') . $note),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('hire_purchases', 'payment_schedule')) {
+                    $updates['payment_schedule'] = $newSchedule;
+                }
+                $locked->update($updates);
+
+                return $locked;
+            });
+
+            return response()->json([
+                'message' => 'Payment plan updated. Paid installments were kept; the outstanding balance has been rescheduled.',
+                'data'    => $hp->fresh(['installments']),
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('HP changeSchedule failed: ' . $e->getMessage(), ['uuid' => $uuid]);
+
+            return response()->json([
+                'message' => 'Failed to change payment plan: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * List all customer KYC / Student ID applications for Hire Purchase review.
      */
     public function applications(Request $request): JsonResponse

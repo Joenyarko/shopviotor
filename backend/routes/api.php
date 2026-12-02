@@ -312,6 +312,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/hire-purchases/{uuid}', [AdminHirePurchaseController::class, 'show']);
             Route::post('/hire-purchases/{uuid}/status', [AdminHirePurchaseController::class, 'updateStatus']);
             Route::post('/hire-purchases/{uuid}/confirm-deposit', [AdminHirePurchaseController::class, 'confirmDeposit']);
+        Route::post('/hire-purchases/{uuid}/change-schedule', [AdminHirePurchaseController::class, 'changeSchedule']);
             Route::post('/hire-purchases/{uuid}/installments/{installmentId}/confirm-payment', [AdminHirePurchaseController::class, 'confirmInstallment']);
 
             // Layaway (Admin)
