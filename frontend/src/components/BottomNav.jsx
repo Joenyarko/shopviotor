@@ -14,8 +14,8 @@ const BottomNav = () => {
       <div className="relative">
         <ShoppingCart className="w-6 h-6" />
         {cartItemsCount > 0 && (
-          <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xxs font-bold leading-none text-white bg-primary-500 rounded-full">
-            {cartItemsCount}
+          <span className="absolute -top-1.5 -right-2 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold leading-none text-white bg-primary-500 rounded-full ring-2 ring-white dark:ring-secondary-900">
+            {cartItemsCount > 99 ? '99+' : cartItemsCount}
           </span>
         )}
       </div>

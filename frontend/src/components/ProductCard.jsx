@@ -74,39 +74,46 @@ const ProductCard = ({ product, onWishlistToggle }) => {
       </Link>
 
       {/* Product Content Details */}
-      <div className="p-3 flex flex-col flex-grow">
-        <div className="mb-1">
-          {product.store && (
-            <Link to={`/shops/${product.store.slug || product.store.id}`} className={`inline-flex items-center gap-1 text-[10px] font-bold mb-1 hover:underline ${product.store.is_verified ? 'text-primary-600 dark:text-primary-400' : 'text-secondary-500'}`}>
-              {product.store.is_verified ? <BadgeCheck className="w-3 h-3 text-blue-500" /> : <Store className="w-3 h-3" />} Sold by {product.store.name}
-            </Link>
-          )}
+      <div className="p-2.5 md:p-3 flex flex-col flex-grow">
+        <div className="mb-1.5">
           <Link to={`/products/${product.id || product.uuid}`} className="hover:text-primary-600 dark:hover:text-primary-400">
-            <h3 className="font-semibold text-secondary-900 dark:text-white line-clamp-2 text-xs md:text-sm leading-snug">
+            <h3 className="font-semibold text-secondary-900 dark:text-white line-clamp-2 text-xs md:text-sm leading-snug min-h-[2.4em]">
               {product.name}
             </h3>
           </Link>
           {product.brand && (
-            <p className="text-xs text-secondary-500 mt-0.5">{product.brand.name}</p>
+            <p className="text-[11px] text-secondary-500 mt-0.5 truncate">{product.brand.name}</p>
           )}
         </div>
 
-        <div className="mt-auto pt-2">
+        <div className="mt-auto pt-1.5 space-y-1">
           <div className="flex flex-wrap items-baseline gap-1">
-            <span className="text-sm md:text-base font-bold text-secondary-900 dark:text-white">GHS {productPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            <span className="text-sm md:text-base font-bold text-secondary-900 dark:text-white leading-tight">GHS {productPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             {parseFloat(product.compare_price) > productPrice && (
-              <span className="text-xs text-secondary-400 line-through">GHS {parseFloat(product.compare_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <span className="text-[11px] text-secondary-400 line-through">GHS {parseFloat(product.compare_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             )}
           </div>
-          <div className="flex items-center justify-between mt-2">
-            <div className="flex items-center text-xs text-secondary-500">
-              <span className="truncate max-w-[100px]">{product.city || 'Accra'}, {product.region || 'Ghana'}</span>
-            </div>
+
+          <div className="min-h-[16px] flex items-center">
+            {product.store ? (
+              <Link to={`/shops/${product.store.slug || product.store.id}`} className={`inline-flex items-center gap-1 text-[10px] font-bold hover:underline min-w-0 max-w-full ${product.store.is_verified ? 'text-primary-600 dark:text-primary-400' : 'text-secondary-500'}`}>
+                {product.store.is_verified ? <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" /> : <Store className="w-3 h-3 shrink-0" />}
+                <span className="truncate">Sold by {product.store.name}</span>
+              </Link>
+            ) : (
+              <span className="text-[10px] font-medium text-secondary-400 truncate">Shop Viotor</span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-1 pt-0.5">
+            <span className="text-[11px] text-secondary-500 truncate min-w-0">
+              {product.city || 'Accra'}, {product.region || 'Ghana'}
+            </span>
             {(() => {
               const rating = parseFloat(product.average_rating);
               if (!isNaN(rating) && rating > 0) {
                 return (
-                  <span className="text-xs flex items-center gap-0.5 text-amber-500 font-semibold">
+                  <span className="text-[11px] flex items-center gap-0.5 text-amber-500 font-semibold shrink-0">
                     ★ {rating.toFixed(1)}
                   </span>
                 );
