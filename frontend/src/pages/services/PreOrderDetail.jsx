@@ -131,7 +131,7 @@ const PreOrderDetail = () => {
         confirmButtonColor: '#25D366',
       }).then((result) => {
         if (result.isConfirmed) {
-          window.open(`https://wa.me/233508208803?text=${messageText}`, '_blank');
+          window.open(`https://wa.me/233596367751?text=${messageText}`, '_blank');
         }
         navigate('/my-pre-orders');
       });

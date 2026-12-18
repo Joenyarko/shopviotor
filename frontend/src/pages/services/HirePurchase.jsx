@@ -822,7 +822,7 @@ const HirePurchase = () => {
                   <RefreshCw className="w-3.5 h-3.5" /> Check Approval Status
                 </button>
                 <a
-                  href="https://wa.me/233508208803?text=Hello%20Shop%20Viotor%2C%20I%20just%20submitted%20my%20Hire%20Purchase%20identity%20application.%20Kindly%20review."
+                  href="https://wa.me/233596367751?text=Hello%20Shop%20Viotor%2C%20I%20just%20submitted%20my%20Hire%20Purchase%20identity%20application.%20Kindly%20review."
                   target="_blank"
                   rel="noreferrer"
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
@@ -847,7 +847,7 @@ const HirePurchase = () => {
                 You have used all 3 re-application attempts. Please contact Shop Viotor support for manual assistance.
               </p>
               <a
-                href="https://wa.me/233508208803?text=Hello%20Shop%20Viotor%2C%20my%20Hire%20Purchase%20verification%20reached%203%20attempts.%20Please%20assist."
+                href="https://wa.me/233596367751?text=Hello%20Shop%20Viotor%2C%20my%20Hire%20Purchase%20verification%20reached%203%20attempts.%20Please%20assist."
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
@@ -1464,7 +1464,7 @@ const HirePurchase = () => {
                   <Clock className="w-3.5 h-3.5" /> Track My Plan
                 </Link>
                 <a
-                  href={`https://wa.me/233508208803?text=${encodeURIComponent(`Hello ShopViotor, I have initialized a Hire Purchase agreement for "${targetProduct?.name}" and made a deposit payment of GHS ${deposit.toFixed(2)} to Merchant ID 715041 (Shop Viotor Ventures) (Ref: ${createdAgreement?.deposit_reference || (createdAgreement?.uuid ? 'HIR-' + createdAgreement.uuid.slice(0, 8).toUpperCase() : 'HIR-DEPOSIT')}). Please confirm and approve.`)}`}
+                  href={`https://wa.me/233596367751?text=${encodeURIComponent(`Hello ShopViotor, I have initialized a Hire Purchase agreement for "${targetProduct?.name}" and made a deposit payment of GHS ${deposit.toFixed(2)} to Merchant ID 715041 (Shop Viotor Ventures) (Ref: ${createdAgreement?.deposit_reference || (createdAgreement?.uuid ? 'HIR-' + createdAgreement.uuid.slice(0, 8).toUpperCase() : 'HIR-DEPOSIT')}). Please confirm and approve.`)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center gap-1.5 transition-colors"

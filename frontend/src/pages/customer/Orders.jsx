@@ -474,7 +474,7 @@ const Orders = () => {
                 Close Window
               </button>
               <a
-                href={`https://wa.me/233508208803?text=${encodeURIComponent(`Hello ShopViotor, I have made a MoMo payment of GHS ${selectedMomoOrder.total} for Order #${selectedMomoOrder.order_number}. Please confirm and process.`)}`}
+                href={`https://wa.me/233596367751?text=${encodeURIComponent(`Hello ShopViotor, I have made a MoMo payment of GHS ${selectedMomoOrder.total} for Order #${selectedMomoOrder.order_number}. Please confirm and process.`)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center gap-1.5 transition-colors"

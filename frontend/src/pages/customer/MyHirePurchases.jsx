@@ -315,7 +315,7 @@ const MyHirePurchases = () => {
                             </p>
                           </div>
                           <a
-                            href={`https://wa.me/233508208803?text=${encodeURIComponent(
+                            href={`https://wa.me/233596367751?text=${encodeURIComponent(
                               `Hello Shop Viotor Ventures, I have made a Hire Purchase payment for Ref: ${refCode} (${plan.product?.name || 'HP Plan'}).`
                             )}`}
                             target="_blank"

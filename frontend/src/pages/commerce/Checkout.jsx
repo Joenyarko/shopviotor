@@ -79,14 +79,14 @@ const Checkout = () => {
     accountName: vendorStore.momo_account_name || vendorStore.name,
     number: vendorStore.momo_number || vendorStore.phone || '715041',
     network: vendorStore.momo_network || 'MTN / Telecel / AT',
-    whatsapp: vendorStore.whatsapp || vendorStore.phone || vendorStore.momo_number || '0508208803',
+    whatsapp: vendorStore.whatsapp || vendorStore.phone || vendorStore.momo_number || '0596367751',
   } : {
     isVendor: false,
     storeName: 'Shop Viotor Ventures',
     accountName: 'Shop Viotor Ventures',
     number: '715041',
     network: 'MoMo Merchant ID',
-    whatsapp: '0508208803',
+    whatsapp: '0596367751',
   };
 
   // Fees (default missing shipping_type to 'default' to match backend OrderService)
@@ -252,7 +252,7 @@ const Checkout = () => {
   // ─── Success Screen ───────────────────────────────────────────────────────────
   if (orderSuccess) {
     const activeMomo = recipientInfo || momoRecipient;
-    const cleanPhone = (activeMomo.whatsapp || activeMomo.number || '0508208803').replace(/\D/g, '');
+    const cleanPhone = (activeMomo.whatsapp || activeMomo.number || '0596367751').replace(/\D/g, '');
     const waTarget = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : (cleanPhone.startsWith('233') ? cleanPhone : '233' + cleanPhone);
 
     return (

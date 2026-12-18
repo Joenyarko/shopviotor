@@ -202,7 +202,7 @@ export default function LayawayBoxTracker({ card, onPaymentSuccess, onBack, isAd
           cancelButtonText: 'Done',
         }).then((result) => {
           if (result.isConfirmed) {
-            window.open(`https://wa.me/233508208803?text=${encodeURIComponent(`Hello ShopViotor, I am making a direct MoMo layaway deposit of GHS ${finalAmount.toFixed(2)} (${finalBoxes} boxes) for layaway plan ${card.reference || card.uuid} to Merchant ID 715041 (Shop Viotor Ventures) using reference: ${serverRef}. Please verify and update my card.`)}`, '_blank');
+            window.open(`https://wa.me/233596367751?text=${encodeURIComponent(`Hello ShopViotor, I am making a direct MoMo layaway deposit of GHS ${finalAmount.toFixed(2)} (${finalBoxes} boxes) for layaway plan ${card.reference || card.uuid} to Merchant ID 715041 (Shop Viotor Ventures) using reference: ${serverRef}. Please verify and update my card.`)}`, '_blank');
           }
         });
 
