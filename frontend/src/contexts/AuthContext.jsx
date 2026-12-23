@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import authService from '../services/authService';
+import { getAuthToken, setAuthToken, clearAuthStorage } from '../utils/sharedStorage';
 
 const AuthContext = createContext(null);
 
@@ -8,7 +9,7 @@ export const AuthProvider = ({ children }) => {
     const savedUser = localStorage.getItem('viotor_user');
     return savedUser ? JSON.parse(savedUser) : null;
   });
-  const [token, setToken] = useState(() => localStorage.getItem('viotor_token'));
+  const [token, setToken] = useState(() => getAuthToken());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export const AuthProvider = ({ children }) => {
       
       // Fallback for normal login (if 2FA is ever disabled)
       const { user: loggedInUser, token: authToken } = response;
-      localStorage.setItem('viotor_token', authToken);
+      setAuthToken(authToken);
       localStorage.setItem('viotor_user', JSON.stringify(loggedInUser));
       setToken(authToken);
       setUser(loggedInUser);
@@ -68,7 +69,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.verify2Fa(data);
       const { user: loggedInUser, token: authToken } = response;
       
-      localStorage.setItem('viotor_token', authToken);
+      setAuthToken(authToken);
       localStorage.setItem('viotor_user', JSON.stringify(loggedInUser));
       // Reset admin portal 2FA so the new session requires fresh admin OTP verification
       sessionStorage.removeItem('admin_2fa_verified');
@@ -100,7 +101,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.verifyRegistration(data);
       const { user: registeredUser, token: authToken } = response;
 
-      localStorage.setItem('viotor_token', authToken);
+      setAuthToken(authToken);
       localStorage.setItem('viotor_user', JSON.stringify(registeredUser));
 
       setToken(authToken);
@@ -119,10 +120,7 @@ export const AuthProvider = ({ children }) => {
     } catch (e) {
       console.warn('Logout request failed:', e);
     } finally {
-      localStorage.removeItem('viotor_token');
-      localStorage.removeItem('viotor_user');
-      // Clear admin portal 2FA verification so next admin login requires re-verification
-      sessionStorage.removeItem('admin_2fa_verified');
+      clearAuthStorage();
       setToken(null);
       setUser(null);
     }
@@ -145,7 +143,7 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     // Clear admin portal 2FA so Google-authenticated admins must re-verify via OTP
     sessionStorage.removeItem('admin_2fa_verified');
-    localStorage.setItem('viotor_token', newToken);
+    setAuthToken(newToken);
     setToken(newToken);
     try {
       const response = await authService.me();

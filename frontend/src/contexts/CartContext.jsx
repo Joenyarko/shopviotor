@@ -1,15 +1,13 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import { loadSharedCart, saveSharedCart } from '../utils/sharedStorage';
 
 const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(() => {
-    const savedCart = localStorage.getItem('viotor_cart');
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
+  const [cart, setCart] = useState(() => loadSharedCart());
 
   useEffect(() => {
-    localStorage.setItem('viotor_cart', JSON.stringify(cart));
+    saveSharedCart(cart);
   }, [cart]);
 
   const addToCart = (product, quantity = 1) => {

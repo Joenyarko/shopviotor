@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../contexts/AuthContext';
+import { savePostAuthUrl } from '../../utils/sharedStorage';
 import { Eye, EyeOff, AlertCircle, RefreshCw } from 'lucide-react';
 
 const Login = () => {
@@ -210,6 +211,10 @@ const Login = () => {
 
         <a
           href={`${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/auth/google`}
+          onClick={() => {
+            // Remember exact origin (including vendor subdomain) + destination path across Google OAuth
+            savePostAuthUrl(`${window.location.origin}${redirectTo}`);
+          }}
           className="w-full flex items-center justify-center gap-3 py-2.5 rounded-lg font-semibold border border-secondary-300 dark:border-secondary-700 bg-white dark:bg-secondary-800 text-secondary-700 dark:text-secondary-300 hover:bg-secondary-50 dark:hover:bg-secondary-700 transition-colors"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -224,7 +229,12 @@ const Login = () => {
 
       <div className="text-center text-sm text-secondary-500 dark:text-secondary-400">
         Don't have an account?{' '}
-        <Link to="/register" className="text-primary-600 font-semibold hover:underline">Create Account</Link>
+        <Link
+          to={searchParams.get('redirect') ? `/register?redirect=${encodeURIComponent(searchParams.get('redirect'))}` : '/register'}
+          className="text-primary-600 font-semibold hover:underline"
+        >
+          Create Account
+        </Link>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getAuthToken, clearAuthStorage } from '../utils/sharedStorage';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
@@ -11,10 +12,10 @@ const apiClient = axios.create({
   withCredentials: true, // For Sanctum CSRF / Cookies
 });
 
-// Request Interceptor: Attach token if available
+// Request Interceptor: Attach token if available (shared across *.shopviotor.com)
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('viotor_token');
+    const token = getAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,10 +32,8 @@ apiClient.interceptors.response.use(
     const data = error.response ? error.response.data : null;
 
     if (status === 401 || (status === 403 && (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/vendor')))) {
-      // Clear local auth storage
-      localStorage.removeItem('viotor_token');
-      localStorage.removeItem('viotor_user');
-      sessionStorage.removeItem('admin_2fa_verified');
+      // Clear local + cross-subdomain auth storage
+      clearAuthStorage();
       
       // Dispatch custom event to notify components
       window.dispatchEvent(new Event('auth_session_expired'));

@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../contexts/AuthContext';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
 const Register = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { register: signup, verifyRegistration } = useAuth();
+
+  const rawRedirect = searchParams.get('redirect') || '/dashboard';
+  const redirectTo = (typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//'))
+    ? rawRedirect
+    : '/dashboard';
   
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -57,7 +63,7 @@ const Register = () => {
     setErrorMsg('');
     try {
       await verifyRegistration({ email: registeredEmail, otp });
-      navigate('/dashboard');
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       console.error(err);
       setErrorMsg(err.message || 'Verification failed. Invalid code.');
@@ -249,7 +255,12 @@ const Register = () => {
       {step === 1 && (
         <div className="text-center text-sm text-secondary-500 dark:text-secondary-400">
           Already have an account?{' '}
-          <Link to="/login" className="text-primary-600 font-semibold hover:underline">Sign In</Link>
+          <Link
+            to={searchParams.get('redirect') ? `/login?redirect=${encodeURIComponent(searchParams.get('redirect'))}` : '/login'}
+            className="text-primary-600 font-semibold hover:underline"
+          >
+            Sign In
+          </Link>
         </div>
       )}
     </div>

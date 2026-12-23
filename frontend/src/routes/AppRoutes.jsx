@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 // Layouts
@@ -92,8 +92,13 @@ const ProfessionalProfile = React.lazy(() => import('../pages/services/Professio
 // Helper Component: Protect user routes
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <div className="h-screen flex items-center justify-center dark:bg-secondary-950 dark:text-white">Loading session...</div>;
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const returnTo = `${location.pathname}${location.search}`;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(returnTo)}`} replace />;
+  }
+  return children;
 };
 
 import AdminOtpVerification from '../components/auth/AdminOtpVerification';

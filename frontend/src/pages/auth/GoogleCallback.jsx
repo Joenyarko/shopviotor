@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import authService from '../../services/authService';
+import { consumePostAuthUrl } from '../../utils/sharedStorage';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -39,6 +40,25 @@ const GoogleCallback = () => {
           }
           const user = await loginWithToken(resolvedToken);
           toast.success('Successfully logged in with Google!');
+
+          const returnUrl = consumePostAuthUrl();
+          if (returnUrl) {
+            try {
+              const parsed = new URL(returnUrl, window.location.origin);
+              if (parsed.origin !== window.location.origin) {
+                window.location.replace(parsed.href);
+                return;
+              }
+              const targetPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+              if (targetPath && targetPath !== '/dashboard') {
+                navigate(targetPath, { replace: true });
+                return;
+              }
+            } catch {
+              // fall through to default redirect
+            }
+          }
+
           if (user && (user.role === 'admin' || user.role === 'super_admin')) {
             navigate('/admin', { replace: true });
           } else {
